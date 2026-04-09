@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criar Conta — StockApp B3</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #060A10;
+      --bg2:       #0C1220;
+      --bg3:       #111929;
+      --amber:     #E8A020;
+      --amber-dim: rgba(232,160,32,0.12);
+      --gain:      #00C896;
+      --loss:      #FF4060;
+      --ink1:      #C8D8F0;
+      --ink2:      #7A90B0;
+      --ink3:      #3A4D65;
+      --ink4:      #1E2D42;
+    }
+
+    html, body { height: 100%; }
+    body { background: var(--bg); color: var(--ink1); font-family: 'JetBrains Mono', monospace; }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── LEFT PANEL ── */
+    .panel-left {
+      flex: 0 0 40%;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg3);
+      border-right: 1px solid var(--ink4);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3rem 3.5rem;
+    }
+
+    /* Diagonal amber stripe */
+    .panel-left::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: -40px;
+      width: 200px; height: 500px;
+      background: linear-gradient(160deg, var(--amber) 0%, transparent 60%);
+      opacity: 0.06;
+      transform: rotate(-15deg);
+    }
+
+    .left-top .eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+
+    .left-top .brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.5rem;
+      font-weight: 700;
+      line-height: 0.9;
+      color: var(--ink1);
+    }
+    .left-top .brand em { color: var(--amber); font-style: normal; }
+
+    /* Perks list */
+    .perks { margin-top: 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .perk { display: flex; align-items: flex-start; gap: 0.75rem; }
+    .perk-dot {
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      border: 1px solid var(--amber);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 1px;
+    }
+    .perk-dot span { width: 6px; height: 6px; background: var(--amber); border-radius: 50%; }
+    .perk-title { font-size: 0.72rem; font-weight: 600; color: var(--ink1); }
+    .perk-desc  { font-size: 0.6rem; color: var(--ink3); margin-top: 2px; line-height: 1.5; }
+
+    /* Ticker bar at bottom */
+    .left-bottom {
+      border-top: 1px solid var(--ink4);
+      padding-top: 1.5rem;
+    }
+    .ticker-marquee {
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .ticker-track {
+      display: inline-block;
+      animation: marquee 20s linear infinite;
+    }
+    .ticker-track span {
+      display: inline-block;
+      font-size: 0.6rem;
+      color: var(--ink3);
+      margin-right: 2rem;
+    }
+    .ticker-track span em { color: var(--gain); font-style: normal; }
+    .ticker-track span s  { color: var(--loss); text-decoration: none; }
+    @keyframes marquee {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ── RIGHT PANEL ── */
+    .panel-right {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-y: auto;
+      background: var(--bg2);
+    }
+
+    .form-card { width: 100%; max-width: 380px; padding: 2rem 0; }
+
+    .form-header { margin-bottom: 2rem; }
+    .form-eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+    .form-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--ink1);
+      line-height: 1;
+    }
+
+    .field { margin-bottom: 1rem; }
+    .field label {
+      display: block;
+      font-size: 0.58rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink3);
+      margin-bottom: 0.35rem;
+    }
+    .field input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--ink4);
+      border-radius: 3px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.78rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink1);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px var(--amber-dim);
+    }
+    .field input::placeholder { color: var(--ink3); }
+    .field input.error { border-color: var(--loss); }
+
+    .field-error {
+      font-size: 0.58rem;
+      color: var(--loss);
+      margin-top: 0.25rem;
+      line-height: 1.4;
+    }
+    .field-help {
+      font-size: 0.55rem;
+      color: var(--ink3);
+      margin-top: 0.25rem;
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--amber);
+      color: var(--bg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      margin-top: 1.5rem;
+    }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .form-footer {
+      text-align: center;
+      font-size: 0.6rem;
+      color: var(--ink3);
+      margin-top: 1.25rem;
+    }
+    .form-footer a { color: var(--amber); text-decoration: none; }
+
+    @media (max-width: 768px) {
+      .panel-left  { display: none; }
+      .panel-right { background: var(--bg); }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- LEFT -->
+  <div class="panel-left">
+    <div class="left-top">
+      <p class="eyebrow">Nova conta</p>
+      <h1 class="brand">STOCK<br><em>APP</em></h1>
+
+      <div class="perks">
+        <div class="perk">
+          <div class="perk-dot"><span></span></div>
+          <div>
+            <div class="perk-title">Cotações em Tempo Real</div>
+            <div class="perk-desc">Preços da B3 atualizados via WebSocket a cada 60 segundos.</div>
+          </div>
+        </div>
+        <div class="perk">
+          <div class="perk-dot"><span></span></div>
+          <div>
+            <div class="perk-title">Gráficos Candlestick</div>
+            <div class="perk-desc">Histórico OHLCV com múltiplos períodos — 1D, 1S, 1M, 6M, 1A.</div>
+          </div>
+        </div>
+        <div class="perk">
+          <div class="perk-dot"><span></span></div>
+          <div>
+            <div class="perk-title">Watchlist Personalizada</div>
+            <div class="perk-desc">Acompanhe as ações que importam para você em um só lugar.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="left-bottom">
+      <div class="ticker-marquee">
+        <div class="ticker-track">
+          <span>PETR4 <em>▲ 38.42</em></span>
+          <span>VALE3 <s>▼ 85.10</s></span>
+          <span>ITUB4 <em>▲ 32.75</em></span>
+          <span>BBDC4 <s>▼ 14.20</s></span>
+          <span>ABEV3 <em>▲ 12.88</em></span>
+          <span>WEGE3 <em>▲ 52.40</em></span>
+          <span>PRIO3 <em>▲ 44.10</em></span>
+          <span>RENT3 <em>▲ 49.36</em></span>
+          <!-- duplicate for seamless loop -->
+          <span>PETR4 <em>▲ 38.42</em></span>
+          <span>VALE3 <s>▼ 85.10</s></span>
+          <span>ITUB4 <em>▲ 32.75</em></span>
+          <span>BBDC4 <s>▼ 14.20</s></span>
+          <span>ABEV3 <em>▲ 12.88</em></span>
+          <span>WEGE3 <em>▲ 52.40</em></span>
+          <span>PRIO3 <em>▲ 44.10</em></span>
+          <span>RENT3 <em>▲ 49.36</em></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel-right">
+    <div class="form-card">
+      <div class="form-header">
+        <p class="form-eyebrow">Cadastro gratuito</p>
+        <h2 class="form-title">Criar sua<br>conta.</h2>
+      </div>
+
+      <form method="post" action="">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          <input
+            type="{{ field.field.widget.input_type }}"
+            name="{{ field.html_name }}"
+            id="{{ field.id_for_label }}"
+            {% if field.field.required %}required{% endif %}
+            class="{% if field.errors %}error{% endif %}"
+            autocomplete="{{ field.html_name }}"
+            placeholder="{% if field.html_name == 'username' %}seu_usuario{% elif 'password' in field.html_name %}••••••••{% else %}{% endif %}">
+          {% if field.errors %}
+          <div class="field-error">{{ field.errors|join:' · ' }}</div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="field-help">{{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-primary">Criar conta grátis</button>
+      </form>
+
+      <p class="form-footer">
+        Já tem uma conta? <a href="{% url 'login' %}">← Fazer login</a>
+      </p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar — StockApp B3</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #060A10;
+      --bg2:       #0C1220;
+      --bg3:       #111929;
+      --amber:     #E8A020;
+      --amber-dim: rgba(232,160,32,0.12);
+      --gain:      #00C896;
+      --loss:      #FF4060;
+      --ink1:      #C8D8F0;
+      --ink2:      #7A90B0;
+      --ink3:      #3A4D65;
+      --ink4:      #1E2D42;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+    body { background: var(--bg); color: var(--ink1); font-family: 'JetBrains Mono', monospace; }
+
+    /* Layout */
+    .layout { display: flex; height: 100vh; }
+
+    /* ── LEFT PANEL ── */
+    .panel-left {
+      flex: 0 0 55%;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      border-right: 1px solid var(--ink4);
+    }
+
+    /* Dot grid */
+    .panel-left::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle, var(--ink4) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.5;
+    }
+
+    /* Vignette */
+    .panel-left::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 30% 50%, transparent 30%, var(--bg) 80%);
+    }
+
+    .panel-branding {
+      position: absolute;
+      bottom: 10%;
+      left: 10%;
+      z-index: 10;
+    }
+    .brand-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+    .brand-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      font-weight: 700;
+      line-height: 0.9;
+      color: var(--ink1);
+    }
+    .brand-name .accent { color: var(--amber); }
+    .brand-sub {
+      font-size: 0.65rem;
+      color: var(--ink3);
+      margin-top: 1rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Amber horizontal rule */
+    .brand-rule {
+      width: 60px;
+      height: 2px;
+      background: var(--amber);
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* ── TICKER STREAM ── */
+    .ticker-stream {
+      position: absolute; inset: 0; z-index: 5;
+    }
+    .ticker-item {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      opacity: 0;
+      animation: drift-up linear infinite;
+      pointer-events: none;
+    }
+    .ticker-symbol {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+    }
+    .ticker-price {
+      font-size: 0.55rem;
+      color: var(--ink2);
+    }
+    .ticker-change.up   { font-size: 0.5rem; color: var(--gain); }
+    .ticker-change.down { font-size: 0.5rem; color: var(--loss); }
+
+    @keyframes drift-up {
+      0%   { opacity: 0;   transform: translateY(60px);  }
+      12%  { opacity: 0.9; }
+      88%  { opacity: 0.5; }
+      100% { opacity: 0;   transform: translateY(-80px); }
+    }
+
+    /* ── RIGHT PANEL ── */
+    .panel-right {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg2);
+      padding: 2rem;
+    }
+
+    .form-card {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .form-header { margin-bottom: 2.5rem; }
+    .form-eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.75rem;
+    }
+    .form-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--ink1);
+      line-height: 1;
+    }
+    .form-subtitle {
+      font-size: 0.65rem;
+      color: var(--ink3);
+      margin-top: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Field */
+    .field { margin-bottom: 1.25rem; }
+    .field label {
+      display: block;
+      font-size: 0.6rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink3);
+      margin-bottom: 0.4rem;
+    }
+    .field input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--ink4);
+      border-radius: 3px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.8rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink1);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px var(--amber-dim);
+    }
+    .field input::placeholder { color: var(--ink3); }
+
+    /* Error */
+    .field-error {
+      font-size: 0.6rem;
+      color: var(--loss);
+      margin-top: 0.3rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Submit */
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--amber);
+      color: var(--bg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      margin-top: 1.75rem;
+    }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Footer link */
+    .form-footer {
+      text-align: center;
+      font-size: 0.6rem;
+      color: var(--ink3);
+      margin-top: 1.5rem;
+      letter-spacing: 0.05em;
+    }
+    .form-footer a { color: var(--amber); text-decoration: none; transition: opacity 0.2s; }
+    .form-footer a:hover { opacity: 0.75; }
+
+    /* Divider */
+    .form-divider {
+      height: 1px;
+      background: var(--ink4);
+      margin: 1.5rem 0;
+    }
+
+    /* Mobile fallback */
+    @media (max-width: 768px) {
+      .panel-left  { display: none; }
+      .panel-right { background: var(--bg); }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- LEFT: Animated market data -->
+  <div class="panel-left">
+    <div class="ticker-stream" id="ticker-stream"></div>
+    <div class="panel-branding">
+      <div class="brand-rule"></div>
+      <p class="brand-label">Stock Market · Real Time</p>
+      <h1 class="brand-name">STOCK<br><span class="accent">APP</span></h1>
+      <p class="brand-sub">Br · USA · Crypto</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: Login form -->
+  <div class="panel-right">
+    <div class="form-card">
+      <div class="form-header">
+        <p class="form-eyebrow">Acesso seguro</p>
+        <h2 class="form-title">Bem-vindo<br>de volta.</h2>
+        <p class="form-subtitle">Entre com suas credenciais para continuar.</p>
+      </div>
+
+      <form method="post" action="">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Usuário</label>
+          <input type="text" name="username" id="id_username" required autofocus placeholder="seu_usuario">
+        </div>
+        <div class="field">
+          <label for="id_password">Senha</label>
+          <input type="password" name="password" id="id_password" required placeholder="••••••••••">
+        </div>
+
+        {% if form.errors %}
+        <p class="field-error" style="font-size:0.65rem; margin-top:-0.5rem;">
+          Usuário ou senha incorretos. Tente novamente.
+        </p>
+        {% endif %}
+
+        <button type="submit" class="btn-primary">Entrar na plataforma</button>
+      </form>
+
+      <div class="form-divider"></div>
+
+      <p class="form-footer">
+        Não tem uma conta? <a href="{% url 'register' %}">Criar conta grátis →</a>
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  const tickers = [
+    { symbol:'PETR4', price:'38.42', change:'+1.24%', up:true  },
+    { symbol:'VALE3', price:'85.10', change:'-0.87%', up:false },
+    { symbol:'ITUB4', price:'32.75', change:'+0.53%', up:true  },
+    { symbol:'BBDC4', price:'14.20', change:'-1.10%', up:false },
+    { symbol:'ABEV3', price:'12.88', change:'+0.23%', up:true  },
+    { symbol:'WEGE3', price:'52.40', change:'+2.14%', up:true  },
+    { symbol:'MGLU3', price:'9.15',  change:'-3.20%', up:false },
+    { symbol:'RENT3', price:'49.36', change:'+4.69%', up:true  },
+    { symbol:'BBAS3', price:'28.90', change:'+0.70%', up:true  },
+    { symbol:'SUZB3', price:'61.30', change:'-0.45%', up:false },
+    { symbol:'RADL3', price:'24.70', change:'+1.05%', up:true  },
+    { symbol:'GGBR4', price:'17.80', change:'-0.28%', up:false },
+    { symbol:'PRIO3', price:'44.10', change:'+3.15%', up:true  },
+    { symbol:'RAIL3', price:'18.55', change:'-0.60%', up:false },
+    { symbol:'EMBR3', price:'52.90', change:'+1.80%', up:true  },
+  ];
+
+  const stream = document.getElementById('ticker-stream');
+  const cols = 8;
+
+  tickers.forEach((t, i) => {
+    const el = document.createElement('div');
+    el.className = 'ticker-item';
+
+    const xPct = 4 + (i % cols) * 12 + Math.random() * 5;
+    const duration = 12 + Math.random() * 18;
+    const delay = -(Math.random() * duration);
+    const scale = 0.75 + Math.random() * 0.6;
+
+    el.style.cssText = `
+      left: ${xPct}%;
+      bottom: 0;
+      animation-duration: ${duration}s;
+      animation-delay: ${delay}s;
+      transform: scale(${scale});
+      transform-origin: bottom left;
+    `;
+
+    el.innerHTML = `
+      <span class="ticker-symbol">▸ ${t.symbol}</span>
+      <span class="ticker-price">R$ ${t.price}</span>
+      <span class="ticker-change ${t.up ? 'up' : 'down'}">${t.change}</span>
+    `;
+    stream.appendChild(el);
+  });
+
+  // Duplicate for density
+  tickers.slice(0, 8).forEach((t, i) => {
+    const el = document.createElement('div');
+    el.className = 'ticker-item';
+    const xPct = 8 + i * 11 + Math.random() * 4;
+    const duration = 10 + Math.random() * 14;
+    const delay = -(Math.random() * duration);
+    el.style.cssText = `left:${xPct}%; bottom:0; animation-duration:${duration}s; animation-delay:${delay}s; opacity:0.6;`;
+    el.innerHTML = `<span class="ticker-symbol" style="font-size:0.5rem">${t.symbol}</span><span class="ticker-price" style="font-size:0.45rem">R$ ${t.price}</span>`;
+    stream.appendChild(el);
+  });
+})();
+</script>
+</body>
+</html>

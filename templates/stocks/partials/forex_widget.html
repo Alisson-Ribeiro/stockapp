@@ -1,0 +1,30 @@
+<div class="forex-header">
+  <span class="forex-eyebrow">Câmbio</span>
+  <span class="forex-time" id="forex-updated"></span>
+</div>
+<div class="forex-grid">
+  {% for rate in rates %}
+  <div class="forex-item">
+    <span class="forex-pair">{{ rate.label }}</span>
+    {% if rate.price %}
+      <span class="forex-rate">{{ rate.price }}</span>
+      {% if rate.change_pct >= 0 %}
+      <span class="forex-badge up">▲ {{ rate.change_pct|floatformat:2 }}%</span>
+      {% else %}
+      <span class="forex-badge down">▼ {{ rate.change_pct|floatformat:2 }}%</span>
+      {% endif %}
+    {% else %}
+      <span class="forex-rate" style="color:#1E2D42">—</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<script>
+  (function() {
+    var el = document.getElementById('forex-updated');
+    if (el) {
+      var now = new Date();
+      el.textContent = now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) + ' UTC' + (now.getTimezoneOffset() < 0 ? '+' : '-') + Math.abs(now.getTimezoneOffset()/60);
+    }
+  })();
+</script>

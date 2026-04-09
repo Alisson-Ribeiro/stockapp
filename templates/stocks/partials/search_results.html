@@ -1,0 +1,17 @@
+{% if results %}
+  {% for stock in results %}
+  <a href="{% url 'stock_detail' stock.display_symbol %}"
+     class="flex items-center gap-3 px-3 py-2 hover:bg-obsidian-3 transition-colors cursor-pointer border-b border-ink-4 last:border-b-0">
+    <span class="font-bold text-amber text-xs w-20 shrink-0 tracking-wider">{{ stock.display_symbol }}</span>
+    <span class="text-ink-2 text-xs truncate flex-1">{{ stock.name }}</span>
+    <span class="text-xs px-1.5 py-0.5 rounded border shrink-0
+      {% if stock.market == 'BR' %}border-ink-4 text-ink-3
+      {% elif stock.market == 'USA' %}border-gain-dim text-gain
+      {% else %}border-amber text-amber opacity-70{% endif %}">
+      {{ stock.market }}
+    </span>
+  </a>
+  {% endfor %}
+{% elif query %}
+  <div class="px-3 py-3 text-ink-3 text-xs">Nenhum resultado para "{{ query }}".</div>
+{% endif %}

@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: stockapp
+      POSTGRES_USER: stockapp
+      POSTGRES_PASSWORD: stockapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Redis ja disponivel na porta 6379 (container redis_n8n)
+
+volumes:
+  postgres_data:

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}StockApp B3{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Cormorant Garamond', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: { DEFAULT: '#060A10', 2: '#0C1220', 3: '#111929', 4: '#172136' },
+            amber:    { DEFAULT: '#E8A020', dim: '#8B6010', glow: 'rgba(232,160,32,0.15)' },
+            gain:     { DEFAULT: '#00C896', dim: '#005C45', bg: 'rgba(0,200,150,0.1)' },
+            loss:     { DEFAULT: '#FF4060', dim: '#7A1020', bg: 'rgba(255,64,96,0.1)' },
+            ink:      { 1: '#C8D8F0', 2: '#7A90B0', 3: '#3A4D65', 4: '#1E2D42' },
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #060A10; color: #C8D8F0; font-family: 'JetBrains Mono', monospace; }
+
+    /* Positive / Negative */
+    .positive { color: #00C896; }
+    .negative { color: #FF4060; }
+    .neutral  { color: #3A4D65; }
+
+    /* Flash animations */
+    @keyframes flash-gain { 0%,100%{background:transparent} 40%{background:rgba(0,200,150,0.15)} }
+    @keyframes flash-loss { 0%,100%{background:transparent} 40%{background:rgba(255,64,96,0.12)} }
+    .flash-green { animation: flash-gain 0.7s ease; }
+    .flash-red   { animation: flash-loss 0.7s ease; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #060A10; }
+    ::-webkit-scrollbar-thumb { background: #1E2D42; border-radius: 2px; }
+
+    /* Toast */
+    #toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .toast {
+      padding: 0.6rem 1rem; border-radius: 4px; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace;
+      border: 1px solid; opacity: 0; transform: translateX(16px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast-success { background: #06200F; border-color: #005C45; color: #00C896; }
+    .toast-info    { background: #0A1020; border-color: #1E2D42; color: #7A90B0; }
+
+    /* Navbar */
+    .nav-logo { font-family: 'Cormorant Garamond', serif; font-weight: 700; letter-spacing: 0.05em; }
+    .nav-link { color: #3A4D65; font-size: 0.7rem; letter-spacing: 0.08em; transition: color 0.2s; }
+    .nav-link:hover { color: #C8D8F0; }
+
+    /* Search dropdown */
+    #search-results a { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- Navbar -->
+  <header class="border-b border-ink-4 bg-obsidian-2">
+    <nav class="max-w-7xl mx-auto px-6 h-12 flex items-center justify-between gap-6">
+
+      <a href="{% url 'dashboard' %}" class="nav-logo text-xl flex items-center gap-2">
+        <span class="text-amber">▲</span>
+        <span class="text-ink-1">STOCK</span><span class="text-amber">APP</span>
+        <span class="text-ink-3 text-xs font-mono font-normal tracking-widest ml-1">B3</span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <div class="flex items-center gap-5 flex-1 justify-end">
+        <!-- Search -->
+        <div class="relative flex-1 max-w-xs">
+          <div class="absolute inset-y-0 left-2.5 flex items-center pointer-events-none">
+            <svg class="w-3 h-3 text-ink-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+          <input
+            type="text" name="q"
+            placeholder="Buscar ticker... PETR4"
+            class="w-full bg-obsidian-3 border border-ink-4 rounded text-xs text-ink-1 placeholder-ink-3 pl-7 pr-3 py-1.5 focus:outline-none focus:border-amber transition-colors"
+            hx-get="{% url 'stock_search' %}"
+            hx-trigger="keyup changed delay:300ms"
+            hx-target="#search-results"
+            hx-swap="innerHTML"
+            autocomplete="off"
+          >
+          <div id="search-results"
+               class="absolute top-full left-0 w-full mt-1 z-50 bg-obsidian-3 border border-ink-4 rounded shadow-xl">
+          </div>
+        </div>
+
+        <span class="nav-link uppercase tracking-widest hidden sm:block">{{ user.username }}</span>
+        <a href="{% url 'logout' %}" class="nav-link uppercase tracking-widest">Sair</a>
+      </div>
+      {% else %}
+      <div class="flex gap-4">
+        <a href="{% url 'login' %}"  class="nav-link uppercase tracking-widest">Entrar</a>
+        <a href="{% url 'register' %}"
+           class="text-xs uppercase tracking-widest px-3 py-1 border border-amber text-amber hover:bg-amber hover:text-obsidian transition-colors rounded-sm">
+          Cadastrar
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if messages %}
+  <div class="max-w-7xl mx-auto px-6 pt-3">
+    {% for message in messages %}
+    <div class="text-xs px-3 py-2 rounded mb-2 border
+                {% if message.tags == 'error' %}bg-loss-bg border-loss-dim text-loss{% else %}bg-gain-bg border-gain-dim text-gain{% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast-container"></div>
+
+  {% block scripts %}{% endblock %}
+
+  <script>
+    // CSRF global para HTMX
+    document.body.addEventListener('htmx:configRequest', function(evt) {
+      const t = document.querySelector('meta[name="csrf-token"]');
+      if (t) evt.detail.headers['X-CSRFToken'] = t.content;
+    });
+
+    // Toast
+    function showToast(message, type) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast toast-' + (type || 'success');
+      el.textContent = message;
+      c.appendChild(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
+    }
+    document.body.addEventListener('showToast', e => showToast(e.detail.message, e.detail.type));
+
+    // Fechar dropdown de busca
+    document.addEventListener('click', function(e) {
+      const r = document.getElementById('search-results');
+      if (r && !e.target.closest('header')) r.innerHTML = '';
+    });
+  </script>
+</body>
+</html>

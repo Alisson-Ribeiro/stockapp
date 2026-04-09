@@ -1,0 +1,21 @@
+<div id="watchlist-btn"
+     hx-post="{% url 'watchlist_toggle' stock.display_symbol %}"
+     hx-target="#watchlist-btn"
+     hx-swap="outerHTML"
+     hx-vals='{"source": "detail"}'
+     hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+     hx-trigger="click from:button">
+  <button class="dt-wl-btn {% if in_watchlist %}in-wl{% else %}not-wl{% endif %}">
+    {% if in_watchlist %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;flex-shrink:0">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+    </svg>
+    Remover da Watchlist
+    {% else %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;flex-shrink:0">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+    </svg>
+    Adicionar à Watchlist
+    {% endif %}
+  </button>
+</div>

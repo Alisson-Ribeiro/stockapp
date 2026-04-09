@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ stock.display_symbol }} — StockApp B3{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Detail page — Dark Amber Terminal ── */
+
+  .dt-back {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #3A4D65;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 2rem;
+    transition: color 0.2s;
+  }
+  .dt-back:hover { color: #C8D8F0; }
+
+  /* Header */
+  .dt-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .dt-identity {}
+  .dt-symbol {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: #C8D8F0;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .dt-name {
+    font-size: 0.65rem;
+    color: #7A90B0;
+    margin-top: 0.35rem;
+    letter-spacing: 0.04em;
+  }
+  .dt-badges {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .dt-badge {
+    font-size: 0.52rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid #1E2D42;
+    color: #3A4D65;
+  }
+  .dt-badge.market-BR     { border-color: #1E2D42; color: #3A4D65; }
+  .dt-badge.market-USA    { border-color: #005C45; color: #00C896; }
+  .dt-badge.market-CRYPTO { border-color: #8B6010; color: #E8A020; }
+
+  /* Price block */
+  .dt-price-block { text-align: right; }
+  .dt-price {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #C8D8F0;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .dt-price-currency { font-size: 1rem; color: #3A4D65; margin-right: 2px; }
+  .dt-change {
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.3rem;
+  }
+  .dt-change.up   { color: #00C896; }
+  .dt-change.down { color: #FF4060; }
+
+  /* Watchlist button */
+  .dt-wl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 3px;
+    border: 1px solid #1E2D42;
+    background: transparent;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    white-space: nowrap;
+  }
+  .dt-wl-btn.in-wl {
+    border-color: #FF406040;
+    color: #FF4060;
+  }
+  .dt-wl-btn.in-wl:hover {
+    border-color: #FF4060;
+    background: rgba(255,64,96,0.07);
+  }
+  .dt-wl-btn.not-wl {
+    border-color: #00C89640;
+    color: #00C896;
+  }
+  .dt-wl-btn.not-wl:hover {
+    border-color: #00C896;
+    background: rgba(0,200,150,0.07);
+  }
+  .dt-wl-btn svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+  /* Metric cards */
+  .dt-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+  }
+  @media (max-width: 640px) { .dt-metrics { grid-template-columns: repeat(2, 1fr); } }
+  .dt-metric {
+    background: #0C1220;
+    border: 1px solid #1E2D42;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+  }
+  .dt-metric-label {
+    font-size: 0.52rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #3A4D65;
+    margin-bottom: 0.4rem;
+  }
+  .dt-metric-value {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #C8D8F0;
+    font-variant-numeric: tabular-nums;
+  }
+  .dt-metric-value.gain { color: #00C896; }
+  .dt-metric-value.loss { color: #FF4060; }
+  .dt-metric-value.muted { font-size: 0.68rem; color: #7A90B0; font-weight: 400; }
+
+  /* Period selector */
+  .dt-periods {
+    display: flex;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #1E2D42;
+    padding-bottom: 0;
+  }
+  .dt-period {
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #3A4D65;
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .dt-period:hover { color: #7A90B0; }
+  .dt-period.active { color: #E8A020; border-bottom-color: #E8A020; }
+
+  /* Chart container */
+  .dt-chart-wrap {
+    background: #0C1220;
+    border: 1px solid #1E2D42;
+    border-radius: 6px;
+    padding: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .dt-chart-empty {
+    text-align: center;
+    padding: 5rem 2rem;
+    font-size: 0.65rem;
+    color: #3A4D65;
+    letter-spacing: 0.08em;
+  }
+</style>
+
+<!-- Back -->
+<a href="{% url 'dashboard' %}?market={{ stock.market }}" class="dt-back">
+  ← Voltar para Watchlist
+</a>
+
+<!-- Header -->
+<div class="dt-header">
+
+  <!-- Identity -->
+  <div class="dt-identity">
+    <div class="dt-symbol">{{ stock.display_symbol }}</div>
+    <div class="dt-name">{{ stock.name }}</div>
+    <div class="dt-badges">
+      {% if stock.sector %}
+      <span class="dt-badge">{{ stock.sector }}</span>
+      {% endif %}
+      <span class="dt-badge market-{{ stock.market }}">{{ stock.get_market_display }}</span>
+    </div>
+  </div>
+
+  <!-- Price -->
+  {% if latest_quote %}
+  <div class="dt-price-block">
+    <div class="dt-price">
+      <span class="dt-price-currency">{{ stock.currency }}</span>{{ latest_quote.price }}
+    </div>
+    <div class="dt-change {% if latest_quote.change_pct >= 0 %}up{% else %}down{% endif %}">
+      {% if latest_quote.change_pct >= 0 %}▲{% else %}▼{% endif %}
+      {{ latest_quote.change_pct|floatformat:2 }}%
+      &nbsp;({% if latest_quote.change_abs >= 0 %}+{% endif %}{{ stock.currency }} {{ latest_quote.change_abs }})
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Watchlist toggle -->
+  <div id="watchlist-btn"
+       hx-post="{% url 'watchlist_toggle' stock.display_symbol %}"
+       hx-target="#watchlist-btn"
+       hx-swap="outerHTML"
+       hx-vals='{"source": "detail"}'
+       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+       hx-trigger="click from:button">
+    <button class="dt-wl-btn {% if in_watchlist %}in-wl{% else %}not-wl{% endif %}">
+      {% if in_watchlist %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+      Remover da Watchlist
+      {% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+      </svg>
+      Adicionar à Watchlist
+      {% endif %}
+    </button>
+  </div>
+</div>
+
+<!-- Metrics -->
+{% if latest_quote %}
+<div class="dt-metrics">
+  <div class="dt-metric">
+    <div class="dt-metric-label">Volume</div>
+    <div class="dt-metric-value">{{ latest_quote.volume|floatformat:0 }}</div>
+  </div>
+  <div class="dt-metric">
+    <div class="dt-metric-label">Máx. do dia</div>
+    <div class="dt-metric-value gain">{{ stock.currency }} {{ latest_quote.high }}</div>
+  </div>
+  <div class="dt-metric">
+    <div class="dt-metric-label">Mín. do dia</div>
+    <div class="dt-metric-value loss">{{ stock.currency }} {{ latest_quote.low }}</div>
+  </div>
+  <div class="dt-metric">
+    <div class="dt-metric-label">Atualizado</div>
+    <div class="dt-metric-value muted">{{ latest_quote.timestamp|date:"d/m/Y H:i" }}</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Period selector -->
+<div class="dt-periods">
+  {% for p in periods %}
+  <a href="?period={{ p }}" class="dt-period {% if period == p %}active{% endif %}">{{ p }}</a>
+  {% endfor %}
+</div>
+
+<!-- Chart -->
+<div class="dt-chart-wrap">
+  <div id="chart-container" style="height:420px;width:100%"></div>
+  <div id="chart-empty" class="dt-chart-empty" style="display:none">
+    Sem dados disponíveis para este período.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(function() {
+  const rawData = {{ ohlcv_json|safe }};
+
+  if (!rawData || rawData.length === 0) {
+    document.getElementById('chart-container').style.display = 'none';
+    document.getElementById('chart-empty').style.display = 'block';
+    return;
+  }
+
+  const chart = LightweightCharts.createChart(document.getElementById('chart-container'), {
+    layout: {
+      background: { color: '#0C1220' },
+      textColor: '#7A90B0',
+    },
+    grid: {
+      vertLines: { color: '#1E2D42' },
+      horzLines: { color: '#1E2D42' },
+    },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    rightPriceScale: { borderColor: '#1E2D42' },
+    timeScale: {
+      borderColor: '#1E2D42',
+      timeVisible: true,
+      secondsVisible: false,
+    },
+    width:  document.getElementById('chart-container').clientWidth,
+    height: 420,
+  });
+
+  const candleSeries = chart.addCandlestickSeries({
+    upColor:        '#00C896',
+    downColor:      '#FF4060',
+    borderUpColor:  '#00C896',
+    borderDownColor:'#FF4060',
+    wickUpColor:    '#00C896',
+    wickDownColor:  '#FF4060',
+  });
+
+  candleSeries.setData(rawData);
+  chart.timeScale().fitContent();
+
+  window.addEventListener('resize', () => {
+    chart.applyOptions({ width: document.getElementById('chart-container').clientWidth });
+  });
+})();
+</script>
+{% endblock %}

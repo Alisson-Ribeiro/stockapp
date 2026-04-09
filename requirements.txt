@@ -1,0 +1,31 @@
+# Django core
+django>=5.0,<6.0
+django-crispy-forms>=2.1
+crispy-tailwind>=1.0
+
+# ASGI + WebSocket
+channels>=4.0
+channels-redis>=4.2
+daphne>=4.0
+
+# REST API
+djangorestframework>=3.15
+
+# Celery + Redis
+celery>=5.3
+redis>=5.0
+django-celery-beat>=2.6
+
+# Stock data
+yfinance>=0.2.40
+pandas>=2.0
+
+# Database
+psycopg2-binary>=2.9
+
+# Config
+python-decouple>=3.8
+
+# Utilities
+requests>=2.31
+pytz>=2024.1

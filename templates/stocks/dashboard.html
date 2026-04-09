@@ -1,0 +1,558 @@
+{% extends 'base.html' %}
+{% load stock_tags %}
+
+{% block title %}Watchlist — StockApp B3{% endblock %}
+
+{% block content %}
+<style>
+  /* Dashboard-specific styles */
+  .wl-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .wl-title-group {}
+  .wl-eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #E8A020;
+    margin-bottom: 0.3rem;
+  }
+  .wl-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #C8D8F0;
+    line-height: 1;
+  }
+
+  /* Live indicator */
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #3A4D65;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #1E2D42;
+    flex-shrink: 0;
+    transition: background 0.4s;
+  }
+  .live-dot.connected    { background: #00C896; box-shadow: 0 0 6px #00C89660; animation: pulse 2s ease infinite; }
+  .live-dot.error        { background: #E8A020; }
+  .live-dot.disconnected { background: #FF4060; }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 4px #00C89640; }
+    50%      { box-shadow: 0 0 12px #00C89680; }
+  }
+
+  /* Table container */
+  .wl-table-wrap {
+    border: 1px solid #1E2D42;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  /* Table */
+  .wl-table { width: 100%; border-collapse: collapse; }
+
+  .wl-table thead tr {
+    background: #0C1220;
+    border-bottom: 1px solid #1E2D42;
+  }
+  .wl-table th {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #3A4D65;
+    padding: 0.75rem 1rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .wl-table th.right { text-align: right; }
+  .wl-table th.center { text-align: center; }
+
+  /* Rows */
+  .wl-table tbody tr {
+    border-bottom: 1px solid #111929;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .wl-table tbody tr:last-child { border-bottom: none; }
+  .wl-table tbody tr:hover { background: #0D1929; }
+  .wl-table tbody tr:hover .row-arrow { opacity: 1; }
+
+  .wl-table td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+  /* Ticker cell */
+  .cell-ticker {}
+  .ticker-sym {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #E8A020;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .ticker-name {
+    font-size: 0.58rem;
+    color: #3A4D65;
+    margin-top: 3px;
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Price cell */
+  .cell-price { text-align: right; }
+  .price-value {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #C8D8F0;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
+  }
+  .price-currency { font-size: 0.6rem; color: #3A4D65; margin-right: 1px; }
+
+  /* Change badge */
+  .cell-change { text-align: right; }
+  .change-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border-radius: 3px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .change-badge.up   { background: rgba(0,200,150,0.1); color: #00C896; }
+  .change-badge.down { background: rgba(255,64,96,0.1);  color: #FF4060; }
+  .change-badge.flat { background: #111929; color: #3A4D65; }
+  .change-arrow { font-size: 0.55rem; }
+
+  /* Volume */
+  .cell-vol { text-align: right; font-size: 0.72rem; color: #7A90B0; font-variant-numeric: tabular-nums; }
+
+  /* High/Low range */
+  .cell-range { text-align: right; min-width: 100px; }
+  .range-values {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+  .range-high { color: #00C896; }
+  .range-low  { color: #FF4060; }
+  .range-bar {
+    height: 2px;
+    background: #1E2D42;
+    border-radius: 1px;
+    position: relative;
+  }
+  .range-fill {
+    position: absolute;
+    top: 0; height: 100%;
+    border-radius: 1px;
+    background: linear-gradient(90deg, #FF4060, #E8A020, #00C896);
+  }
+
+  /* Remove btn */
+  .cell-action { text-align: center; }
+  .btn-remove {
+    width: 28px; height: 28px;
+    border: 1px solid #1E2D42;
+    background: transparent;
+    border-radius: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: #3A4D65;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .btn-remove:hover { border-color: #FF4060; color: #FF4060; background: rgba(255,64,96,0.08); }
+  .btn-remove svg { width: 12px; height: 12px; }
+
+  .btn-add {
+    width: 28px; height: 28px;
+    border: 1px solid #1E2D42;
+    background: transparent;
+    border-radius: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: #3A4D65;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .btn-add:hover { border-color: #00C896; color: #00C896; background: rgba(0,200,150,0.08); }
+
+  /* Row arrow (hover indicator) */
+  .row-arrow { opacity: 0; color: #E8A020; font-size: 0.65rem; transition: opacity 0.15s; }
+
+  /* Empty state */
+  .empty-state {
+    padding: 5rem 2rem;
+    text-align: center;
+    border: 1px dashed #1E2D42;
+    border-radius: 6px;
+  }
+  .empty-icon {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    color: #1E2D42;
+    line-height: 1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+  .empty-title {
+    font-size: 0.8rem;
+    color: #7A90B0;
+    margin-bottom: 0.4rem;
+  }
+  .empty-sub { font-size: 0.65rem; color: #3A4D65; }
+
+  /* Flash */
+  @keyframes flash-gain { 0%,100%{background:transparent}40%{background:rgba(0,200,150,0.08)} }
+  @keyframes flash-loss { 0%,100%{background:transparent}40%{background:rgba(255,64,96,0.07)} }
+  tr.flash-green { animation: flash-gain 0.8s ease; }
+  tr.flash-red   { animation: flash-loss 0.8s ease; }
+
+  /* Forex widget */
+  .forex-wrap {
+    border: 1px solid #1E2D42;
+    border-radius: 6px;
+    background: #0C1220;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.5rem;
+  }
+  .forex-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+  }
+  .forex-eyebrow {
+    font-size: 0.52rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #E8A020;
+  }
+  .forex-time {
+    font-size: 0.52rem;
+    color: #3A4D65;
+    letter-spacing: 0.08em;
+  }
+  .forex-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem 1.5rem;
+  }
+  @media (max-width: 640px) {
+    .forex-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .forex-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .forex-pair {
+    font-size: 0.6rem;
+    color: #3A4D65;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    min-width: 52px;
+  }
+  .forex-rate {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #C8D8F0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .forex-badge {
+    font-size: 0.58rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+  .forex-badge.up   { color: #00C896; background: rgba(0,200,150,0.1); }
+  .forex-badge.down { color: #FF4060; background: rgba(255,64,96,0.1); }
+
+  /* Market tabs */
+  .wl-market-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #1E2D42;
+    padding-bottom: 0;
+  }
+  .wl-market-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #3A4D65;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+  .wl-market-tab:hover { color: #7A90B0; }
+  .wl-market-tab.active {
+    color: #E8A020;
+    border-bottom-color: #E8A020;
+  }
+  .tab-flag { font-size: 0.75rem; }
+</style>
+
+<!-- Header -->
+<div class="wl-header">
+  <div class="wl-title-group">
+    <p class="wl-eyebrow">Portfólio pessoal</p>
+    <h1 class="wl-title">Watchlist</h1>
+  </div>
+  <div class="live-badge">
+    <div class="live-dot" id="ws-indicator"></div>
+    <span id="ws-label">Conectando…</span>
+  </div>
+</div>
+
+<!-- Forex widget -->
+<div class="forex-wrap"
+     hx-get="{% url 'forex_widget' %}"
+     hx-trigger="load, every 60s"
+     hx-swap="innerHTML">
+  <div class="forex-header">
+    <span class="forex-eyebrow">Câmbio</span>
+  </div>
+  <div class="forex-grid" style="opacity:0.3">
+    {% for i in "123456" %}
+    <div class="forex-item">
+      <span class="forex-pair">— / —</span>
+      <span class="forex-rate" style="color:#1E2D42">——</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Market tabs -->
+<div class="wl-market-tabs">
+  {% for key, label in market_labels.items %}
+  <a href="?market={{ key }}"
+     class="wl-market-tab {% if active_market == key %}active{% endif %}">
+    {% if key == 'BR' %}<span class="tab-flag">🇧🇷</span>{% endif %}
+    {% if key == 'USA' %}<span class="tab-flag">🇺🇸</span>{% endif %}
+    {% if key == 'CRYPTO' %}<span class="tab-flag">₿</span>{% endif %}
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+{% if stocks %}
+<div class="wl-table-wrap">
+  <table class="wl-table">
+    <thead>
+      <tr>
+        <th style="text-align:left">Ativo</th>
+        <th class="right">Preço</th>
+        <th class="right">Variação</th>
+        <th class="right">Volume</th>
+        <th class="right">Máx / Mín</th>
+        <th class="center">  </th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for stock in stocks %}
+      {% with quote=quotes|dict_get:stock.symbol %}
+      <tr id="row-{{ stock.display_symbol }}"
+          onclick="window.location='{% url 'stock_detail' stock.display_symbol %}'">
+
+        <!-- Ticker -->
+        <td class="cell-ticker">
+          <div style="display:flex;align-items:center;gap:0.75rem">
+            <div>
+              <div class="ticker-sym">{{ stock.display_symbol }}</div>
+              <div class="ticker-name">{{ stock.name }}</div>
+            </div>
+            <span class="row-arrow">→</span>
+          </div>
+        </td>
+
+        <!-- Price -->
+        <td class="cell-price">
+          <span id="price-{{ stock.display_symbol }}" class="price-value">
+            {% if quote %}<span class="price-currency">{{ stock.currency }}</span> {{ quote.price }}{% else %}<span style="color:#1E2D42">—</span>{% endif %}
+          </span>
+        </td>
+
+        <!-- Change badge -->
+        <td class="cell-change">
+          {% if quote %}
+            {% if quote.change_pct >= 0 %}
+            <span id="change-{{ stock.display_symbol }}" class="change-badge up">
+              <span class="change-arrow">▲</span>
+              {{ quote.change_pct|floatformat:2 }}%
+            </span>
+            {% else %}
+            <span id="change-{{ stock.display_symbol }}" class="change-badge down">
+              <span class="change-arrow">▼</span>
+              {{ quote.change_pct|floatformat:2 }}%
+            </span>
+            {% endif %}
+          {% else %}
+            <span id="change-{{ stock.display_symbol }}" class="change-badge flat">—</span>
+          {% endif %}
+        </td>
+
+        <!-- Volume -->
+        <td class="cell-vol" id="vol-{{ stock.display_symbol }}">
+          {% if quote %}{{ quote.volume|floatformat:0 }}{% else %}<span style="color:#1E2D42">—</span>{% endif %}
+        </td>
+
+        <!-- High / Low range -->
+        <td class="cell-range" id="range-{{ stock.display_symbol }}">
+          {% if quote %}
+          <div class="range-values">
+            <span class="range-high">{{ quote.high }}</span>
+            <span style="color:#1E2D42">/</span>
+            <span class="range-low">{{ quote.low }}</span>
+          </div>
+          <div class="range-bar">
+            {% if quote.high != quote.low %}
+            <div class="range-fill" style="left:0;right:0"></div>
+            {% endif %}
+          </div>
+          {% else %}
+          <span style="color:#1E2D42;font-size:0.65rem">—</span>
+          {% endif %}
+        </td>
+
+        <!-- Remove -->
+        <td class="cell-action" onclick="event.stopPropagation()">
+          <button
+            hx-post="{% url 'watchlist_toggle' stock.display_symbol %}"
+            hx-swap="outerHTML"
+            hx-vals='{"source": "dashboard"}'
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            class="btn-remove"
+            title="Remover da watchlist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">
+    {% if active_market == 'CRYPTO' %}₿{% elif active_market == 'USA' %}${% else %}B3{% endif %}
+  </div>
+  <p class="empty-title">Watchlist vazia — {{ market_labels|dict_get:active_market }}</p>
+  <p class="empty-sub">Use a busca no topo para encontrar ativos e adicioná-los.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const wsUrl = 'ws://' + window.location.host + '/ws/quotes/';
+  const indicator = document.getElementById('ws-indicator');
+  const label     = document.getElementById('ws-label');
+  let ws;
+
+  function setStatus(state, text) {
+    indicator.className = 'live-dot ' + state;
+    label.textContent = text;
+  }
+
+  function formatVolume(v) {
+    if (v >= 1e9) return (v/1e9).toFixed(1) + 'B';
+    if (v >= 1e6) return (v/1e6).toFixed(1) + 'M';
+    if (v >= 1e3) return (v/1e3).toFixed(0) + 'K';
+    return v.toLocaleString('pt-BR');
+  }
+
+  function connect() {
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen    = () => setStatus('connected', 'Ao vivo');
+    ws.onclose   = () => { setStatus('disconnected', 'Reconectando…'); setTimeout(connect, 3000); };
+    ws.onerror   = () => setStatus('error', 'Erro de conexão');
+
+    ws.onmessage = function(e) {
+      const d = JSON.parse(e.data);
+      const sym = d.display_symbol;
+      const chg = parseFloat(d.change_pct);
+      const isUp = chg >= 0;
+      const row  = document.getElementById('row-' + sym);
+      if (!row) return;
+
+      // Price
+      const priceEl = document.getElementById('price-' + sym);
+      if (priceEl) priceEl.innerHTML = `<span class="price-currency">R$</span> ${d.price}`;
+
+      // Change badge
+      const chgEl = document.getElementById('change-' + sym);
+      if (chgEl) {
+        const arrow = isUp ? '▲' : '▼';
+        const cls   = isUp ? 'up' : 'down';
+        const abs   = Math.abs(chg).toFixed(2);
+        chgEl.className = `change-badge ${cls}`;
+        chgEl.innerHTML = `<span class="change-arrow">${arrow}</span>${abs}%`;
+      }
+
+      // Volume
+      const volEl = document.getElementById('vol-' + sym);
+      if (volEl) volEl.textContent = formatVolume(parseInt(d.volume));
+
+      // Range
+      const rangeEl = document.getElementById('range-' + sym);
+      if (rangeEl) {
+        rangeEl.innerHTML = `
+          <div class="range-values">
+            <span class="range-high">${d.high}</span>
+            <span style="color:#1E2D42">/</span>
+            <span class="range-low">${d.low}</span>
+          </div>
+          <div class="range-bar"><div class="range-fill" style="left:0;right:0"></div></div>
+        `;
+      }
+
+      // Flash
+      row.classList.remove('flash-green', 'flash-red');
+      void row.offsetWidth; // reflow
+      row.classList.add(isUp ? 'flash-green' : 'flash-red');
+      setTimeout(() => row.classList.remove('flash-green', 'flash-red'), 800);
+    };
+  }
+
+  connect();
+})();
+</script>
+{% endblock %}
